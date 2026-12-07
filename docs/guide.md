@@ -362,7 +362,7 @@ On an NVIDIA card a GPU line in `Maps` only reads with `"lhmGpu": true` in [sett
 
 Name the key so that everything sharing its first segment comes from the same device (`gpu.*` from the GPU, `fan.*` from the board's fan chip): `sensorIntervals` is set per key group, and two key groups read from one device with different intervals is a load error.
 
-Optional extras are a scale factor and an exact hardware name (`Device: "Ethernet"`) when several devices of the same kind exist. Listing a key twice gives fallbacks: the first sensor that exists wins.
+Optional extras are a scale factor and an exact hardware name (`Device: "Total Memory"`) when several devices of the same kind exist. Listing a key twice gives fallbacks: the first sensor that exists wins.
 
 **A computed value.** Add it in `AddDerived()`, which runs after every poll:
 

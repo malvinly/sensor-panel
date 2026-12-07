@@ -16,7 +16,8 @@ namespace SensorPanel.Sensors;
 /// "fps" comes from <see cref="FrameCounter"/>, a source that costs something only while it runs,
 /// so <see cref="Configure"/> starts it only while a widget shows the key and stops it otherwise.
 /// A key like that is a third way to add one: a field, a few lines in Configure and Update, a line in Dump, and one in ComputedKeys.
-/// disk.read and disk.write (<see cref="DiskActivity"/>) and the weather.* keys (<see cref="Weather"/>) are added that way too.
+/// disk.read and disk.write (<see cref="DiskActivity"/>), net.up and net.down (<see cref="NetworkActivity"/>) and the
+/// weather.* keys (<see cref="Weather"/>) are added that way too.
 /// </summary>
 public sealed class SensorHub : IDisposable
 {
@@ -32,7 +33,6 @@ public sealed class SensorHub : IDisposable
     private static readonly HardwareType[] Cpu = [HardwareType.Cpu];
     private static readonly HardwareType[] Gpu = [HardwareType.GpuNvidia, HardwareType.GpuAmd, HardwareType.GpuIntel];
     private static readonly HardwareType[] Mem = [HardwareType.Memory];
-    private static readonly HardwareType[] Net = [HardwareType.Network];
     private static readonly HardwareType[] Board = [HardwareType.SuperIO];
     internal const double BytesToMB = 1.0 / (1024 * 1024);
 
@@ -59,9 +59,6 @@ public sealed class SensorHub : IDisposable
         new("mem.free",      Mem, SensorType.Data,        "Memory Available", Device: "Total Memory"), // GB
         new("mem.load",      Mem, SensorType.Load,        "Memory",           Device: "Total Memory"), // %
 
-        new("net.up",        Net, SensorType.Throughput,  "Upload Speed",   BytesToMB, Device: "Ethernet"), // MB/s
-        new("net.down",      Net, SensorType.Throughput,  "Download Speed", BytesToMB, Device: "Ethernet"), // MB/s
-
         // Motherboard fan headers (RPM). Names are board-specific; these are a Gigabyte X870's.
         new("fan.cpu",       Board, SensorType.Fan,       "CPU Fan"),
         new("fan.sys1",      Board, SensorType.Fan,       "System Fan #1"),
@@ -72,7 +69,6 @@ public sealed class SensorHub : IDisposable
     {
         IsCpuEnabled = true,
         IsMemoryEnabled = true,
-        IsNetworkEnabled = true,
         IsMotherboardEnabled = true,    // the fan.* keys; board temperatures, for keys you add yourself
     };
 
@@ -91,13 +87,17 @@ public sealed class SensorHub : IDisposable
     // Open only while a widget shows one of their keys; null also when they could not be opened.
     private DiskActivity? _diskActivity;
     private Weather? _weather;
+    // Null while no widget shows net.up or net.down. Not LHM's network support: see NetworkActivity.
+    private NetworkActivity? _network;
+    private int _netEvery = 1;
     private readonly WeatherSettings? _weatherSettings;
     private readonly WallPowerSettings _wallPower;
 
     private static readonly string[] DiskSpaceKeys = ["disk.total", "disk.free", "disk.used", "disk.load"];
 
     /// <summary>The first segment of each hardware key ("cpu", "gpu", ...): what sensorIntervals can name.</summary>
-    public static IEnumerable<string> Groups => Maps.Select(m => Group(m.Key)).Distinct();
+    /// "net" is read by <see cref="NetworkActivity"/> rather than LHM, but is polled per tick like a device.
+    public static IEnumerable<string> Groups => Maps.Select(m => Group(m.Key)).Append("net").Distinct();
 
     private static string Group(string key) => key.Split('.')[0];
 
@@ -188,6 +188,9 @@ public sealed class SensorHub : IDisposable
         // weather's reading and schedule carry over, and each writes its keys back on the next tick.
         if (used.Contains(DiskActivity.ReadKey) || used.Contains(DiskActivity.WriteKey)) _diskActivity ??= DiskActivity.Open();
         else { _diskActivity?.Dispose(); _diskActivity = null; }
+        _netEvery = Every("net");
+        if (used.Contains(NetworkActivity.UpKey) || used.Contains(NetworkActivity.DownKey)) _network ??= new();
+        else _network = null;
         if (used.Overlaps(Weather.Keys)) _weather ??= Weather.Open(_weatherSettings);
         else { _weather?.Dispose(); _weather = null; }
     }
@@ -224,6 +227,7 @@ public sealed class SensorHub : IDisposable
         if (_frames?.Read() is double fps) Snapshot["fps"] = fps;
         else Snapshot.Remove("fps");
         _diskActivity?.Read(Snapshot);
+        if (_tick % _netEvery == 0) _network?.Read(Snapshot);
         _weather?.Read(Snapshot);
         _tick++;
         AddDerived();
@@ -252,6 +256,7 @@ public sealed class SensorHub : IDisposable
         "power.wall",
         .. DiskSpaceKeys,
         DiskActivity.ReadKey, DiskActivity.WriteKey,
+        NetworkActivity.UpKey, NetworkActivity.DownKey,
         "uptime.days", "uptime.hours", "uptime.minutes",
         "fps",
         .. Weather.Keys,
@@ -323,11 +328,10 @@ public sealed class SensorHub : IDisposable
 
         _disk = true;   // the listing binds HardwareKeys, which has no disk.* key; list it like the other computed keys
         _diskActivity ??= DiskActivity.Open();
-        if (_diskActivity is not null)
-        {
-            _diskActivity.Read(Snapshot);   // the rates need two reads, a moment apart
-            Thread.Sleep(250);
-        }
+        _network ??= new();
+        _diskActivity?.Read(Snapshot);      // the rates need two reads, a moment apart
+        _network.Read(Snapshot);
+        Thread.Sleep(250);
         Update();
         output.WriteLine($"\nKeys available to widgets (gpu.* from {(_nvml is null ? "LibreHardwareMonitor" : "NVML")}):");
         foreach (var (key, value) in Snapshot.OrderBy(p => p.Key))

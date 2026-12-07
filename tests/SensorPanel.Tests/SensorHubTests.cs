@@ -62,7 +62,7 @@ public class SensorHubTests
     [Fact]
     public void Groups_are_the_first_segment_of_each_hardware_key()
     {
-        Assert.Equal(["cpu", "gpu", "mem", "net", "fan"], SensorHub.Groups);
+        Assert.Equal(["cpu", "gpu", "mem", "fan", "net"], SensorHub.Groups);
         Assert.All(SensorHub.HardwareKeys, k => Assert.Contains(k.Split('.')[0], SensorHub.Groups));
     }
 
