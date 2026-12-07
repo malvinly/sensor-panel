@@ -70,6 +70,15 @@ Everything else is in [docs/guide.md](docs/guide.md): the tray menu, sensors tha
 
 Expressions in the config, plugins, hot reload, the theme formats of other Turing screen projects, panels other than the 3.5" rev A, and operating systems other than Windows.
 
+## TODO
+
+- **A watchdog, if LibreHardwareMonitor crashes the app again.** LHM 0.9.6 rereads the network adapters on a thread of its own, and when an adapter vanished around sleep it threw there, where no try/catch of ours can reach, and the process died. Network speeds are now read by [NetworkActivity.cs](src/SensorPanel/Sensors/NetworkActivity.cs) instead. If other LHM errors turn up that we cannot catch, run the panel in a child process (the same exe with a `--child` flag, which inherits administrator rights, so no new UAC prompt) and have the parent start it again when it dies. Things to settle:
+  - Back off after several crashes in a short time, so a crash on start (or right around sleep and wake) does not loop.
+  - Tell a crash from a deliberate Exit, for example by the exit code.
+  - Who owns the tray icon: the child (it disappears on each restart and may leave a dead icon behind) or the parent (its menu then has to send commands to the child).
+  - The `Global\SensorPanel` single-instance mutex belongs to the parent, so a restarted child is not refused while the dead one's is being released.
+  - Anything kept only in memory is lost on a restart, and the panel is blank while the child starts LHM and reconnects.
+
 ## Credits
 
 The wire protocol was learned by reading [turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python) and [turing-smart-screen-custom-themes](https://github.com/thairc-dev/turing-smart-screen-custom-themes) (both GPL-3.0). No code or assets from either are included here.
