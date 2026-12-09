@@ -54,6 +54,8 @@ public sealed class SerialPresenter : IPresenter
                 Protocol.WriteHeader(_header, Protocol.ScreenOn, 0, 0, 0, 0);   // the picture is still there
                 _port!.Write(_header, 0, Protocol.HeaderSize);
                 _off = false;
+                // Only that the write went through: the panel sends nothing back to say it obeyed.
+                Log.Info("Panel told to turn its screen on.");
             }
             if (!_configured)
             {
@@ -94,6 +96,7 @@ public sealed class SerialPresenter : IPresenter
             Protocol.WriteHeader(_header, Protocol.ScreenOff, 0, 0, 0, 0);
             _port.Write(_header, 0, Protocol.HeaderSize);
             _off = true;
+            Log.Info("Panel told to turn its screen off.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException)
         {

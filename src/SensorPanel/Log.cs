@@ -12,11 +12,16 @@ public static class Log
     /// <summary>Raised for every warning logged with notify set, on whichever thread logged it.</summary>
     public static event Action<string>? Warned;
 
-    /// <summary>Starts a fresh log file. Without this call (the command-line modes, a --png run) only the console is written.</summary>
+    /// <summary>
+    /// Starts a fresh log file, keeping the last run's beside it as SensorPanel.previous.log, so
+    /// that restarting the app to get the panel back does not erase what it said about losing it.
+    /// Without this call (the command-line modes, a --png run) only the console is written.
+    /// </summary>
     public static void Start(string path)
     {
         try
         {
+            if (File.Exists(path)) File.Move(path, Path.ChangeExtension(path, ".previous.log"), overwrite: true);
             _file = new StreamWriter(path, append: false) { AutoFlush = true };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -40,7 +45,7 @@ public static class Log
         lock (Gate)
         {
             console.WriteLine(message);
-            _file?.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}");
+            _file?.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}  {message}");     // milliseconds, to order what happens within a wake
         }
     }
 }

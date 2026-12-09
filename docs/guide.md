@@ -11,7 +11,7 @@ Right-click the icon for the menu:
 - **Start at logon.** Ticked, the app starts 10 seconds after you sign in, with administrator rights and no UAC prompt: it creates a Task Scheduler task named `SensorPanel` that runs this exe (see [Getting every sensor](#getting-every-sensor)). Unticking deletes the task. It is ticked only while that task exists and runs this copy of the exe, so after moving the exe, tick it again.
 - **Exit.** Turns the panel's screen off, then quits. The next start turns it back on.
 
-Every message the app logs goes to `SensorPanel.log`, also beside the exe and started afresh on every run. Warnings (a missing PawnIO driver, panel unavailable, a config that will not load) also pop up as a notification.
+Every message the app logs goes to `SensorPanel.log`, also beside the exe and started afresh on every run; the run before is kept as `SensorPanel.previous.log`, so after restarting the app to get the panel back, that is the one that says what went wrong. Around sleep and wake it logs each event from Windows as it arrives (sleep, wake, the monitors going off, dimmed and on), then what it did about it, and each time it told the panel to turn its screen off or on. Warnings (a missing PawnIO driver, panel unavailable, a config that will not load) also pop up as a notification.
 
 ## Which config runs
 

@@ -89,10 +89,12 @@ internal static class Program
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; tray.Post(tray.Exit); };
 
         // The panel stays powered while the PC sleeps, so turn its screen off for the duration.
+        // Each event is logged as it arrives, apart from what the worker then does with it, so a
+        // panel left dark after a wake shows whether Windows said so or the worker did not act.
         Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) =>
         {
-            if (e.Mode == Microsoft.Win32.PowerModes.Suspend) worker.Suspend();
-            else if (e.Mode == Microsoft.Win32.PowerModes.Resume) worker.Resume();
+            if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { Log.Info("Windows says the PC is going to sleep."); worker.Suspend(); }
+            else if (e.Mode == Microsoft.Win32.PowerModes.Resume) { Log.Info("Windows says the PC has woken."); worker.Resume(); }
         };
         System.Windows.Forms.Application.Run();
 

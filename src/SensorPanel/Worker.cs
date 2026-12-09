@@ -94,7 +94,7 @@ public sealed class Worker(IPresenter presenter, bool verbose)
         _dark.Reset();
         _suspended = true;
         _wake.Set();
-        _dark.Wait(2000);
+        if (!_dark.Wait(2000)) Log.Info("The panel was not blanked within 2 s of Windows saying it would sleep; it may stay lit.");
     }
 
     /// <summary>The PC has woken: lights the panel again and carries on.</summary>

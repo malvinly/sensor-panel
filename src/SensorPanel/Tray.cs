@@ -214,8 +214,11 @@ internal sealed class Tray : IDisposable
             if (m.Msg == WM_POWERBROADCAST && m.WParam == PBT_POWERSETTINGCHANGE)
             {
                 // POWERBROADCAST_SETTING: the setting's GUID, the data's length, then the data:
-                // 0 off, 1 on, 2 dimmed (which is still on).
-                _tray._worker.SetDisplaysOff(Marshal.ReadInt32(m.LParam, 20) == 0);
+                // 0 off, 1 on, 2 dimmed (which is still on). Logged as it arrives, repeats included,
+                // as Program.cs logs sleep and wake.
+                int state = Marshal.ReadInt32(m.LParam, 20);
+                Log.Info($"Windows says the monitors are {state switch { 0 => "off", 1 => "on", _ => "dimmed" }}.");
+                _tray._worker.SetDisplaysOff(state == 0);
                 m.Result = 1;
             }
             else if (m.Msg == WM_QUERYENDSESSION)
